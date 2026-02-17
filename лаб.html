@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ЛР №3 Маятник — g (упрощённо)</title>
+<style>
+  :root{ --bg:#0b1220; --card:#121b31; --line:#26365f; --text:#e9efff; --muted:#a9b6d3; --accent:#7aa2ff; --warn:#ffd08a; }
+  body{ margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, Arial; background:linear-gradient(180deg,#070c16,var(--bg)); color:var(--text);}
+  .wrap{ max-width:1050px; margin:0 auto; padding:16px; display:grid; gap:14px;}
+  .card{ background:rgba(18,27,49,.93); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.35);}
+  h1{ margin:0 0 6px; font-size:20px;}
+  .muted{ color:var(--muted); }
+  .grid{ display:grid; grid-template-columns: repeat(12,1fr); gap:12px; align-items:end;}
+  label{ display:block; font-size:12px; color:var(--muted); margin-bottom:6px;}
+  input, select, button{
+    width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--line);
+    background:#0c1428; color:var(--text); outline:none;
+  }
+  input:focus, select:focus{ border-color:var(--accent); box-shadow:0 0 0 3px rgba(122,162,255,.15); }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button{ cursor:pointer; background:var(--accent); color:#07102a; font-weight:800; border:none; width:auto; }
+  button.secondary{ background:#0c1428; color:var(--text); border:1px solid var(--line); font-weight:700; }
+  .big{ font-size:22px; font-weight:900; margin:4px 0; }
+  .pill{ display:inline-block; padding:6px 10px; border-radius:999px; border:1px solid var(--line); color:var(--muted); font-size:12px;}
+  .two{ display:grid; gap:14px; grid-template-columns: 1fr; }
+  @media(min-width: 950px){ .two{ grid-template-columns: 1fr 1fr; } }
+  .box{ border:1px solid var(--line); border-radius:14px; padding:12px; background:rgba(12,20,40,.55);}
+  table{ width:100%; border-collapse:collapse; overflow:hidden; border-radius:12px; margin-top:10px;}
+  th,td{ padding:8px; border-bottom:1px solid var(--line); text-align:center; font-size:14px;}
+  th{ background:rgba(12,20,40,.9); color:#cfe0ff; }
+  tr:last-child td{ border-bottom:none; }
+  .warn{ color:var(--warn); font-size:12px; }
+  .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size:13px; white-space:pre-wrap; color:#dbe7ff; }
+  canvas{ width:100%; border:1px solid var(--line); border-radius:14px; background:#0b1326; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="card">
+    <h1>Лабораторная №3: Математический маятник — определение g</h1>
+    <div class="muted">Вводите значения — расчёт происходит <b>сразу</b>. Наглядно видно T и подстановку в формулу g.</div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div style="grid-column:span 4;">
+        <label>Длина маятника L</label>
+        <input id="L" type="number" step="0.001" min="0" value="1.000">
+      </div>
+      <div style="grid-column:span 2;">
+        <label>Ед. L</label>
+        <select id="Lunit">
+          <option value="m" selected>м</option>
+          <option value="cm">см</option>
+        </select>
+      </div>
+
+      <div style="grid-column:span 3;">
+        <label>Число колебаний N</label>
+        <input id="N" type="number" step="1" min="1" value="20">
+      </div>
+
+      <div style="grid-column:span 3;">
+        <label>Амплитуда (для наглядности, °)</label>
+        <input id="amp" type="number" step="1" min="2" max="15" value="8">
+      </div>
+    </div>
+
+    <div class="warn" style="margin-top:8px;">
+      Подсказка: измеряйте t для 20–50 колебаний, угол ≈ 5–10°.
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <div class="pill">Ввод времени</div>
+          <div class="muted" style="margin-top:6px;">Введите t (сек) для N колебаний. Можно 1–6 попыток.</div>
+        </div>
+        <div class="row">
+          <button id="addRow">+ Добавить попытку</button>
+          <button id="clear" class="secondary">Очистить</button>
+        </div>
+      </div>
+
+      <div id="tRows" style="margin-top:10px;"></div>
+
+      <div id="tableWrap"></div>
+    </div>
+
+    <div class="card">
+      <div class="pill">Результаты (обновляются при вводе)</div>
+
+      <div class="box" style="margin-top:10px;">
+        <div class="muted">Средний период ⟨T⟩</div>
+        <div class="big" id="Tavg">—</div>
+
+        <div class="muted" style="margin-top:10px;">Среднее ускорение ⟨g⟩</div>
+        <div class="big" id="gavg">—</div>
+
+        <div class="muted" style="margin-top:10px;">Подстановка в формулы (для последней введённой попытки)</div>
+        <div class="mono" id="substitution">—</div>
+      </div>
+
+      <div class="box" style="margin-top:12px;">
+        <div class="muted">Наглядная работа маятника (зависит от L и T)</div>
+        <canvas id="cv" width="520" height="280"></canvas>
+        <div class="muted" style="margin-top:8px; font-size:12px;">
+          Здесь маятник колеблется с периодом, который вы получили из измерений (если введено t).
+        </div>
+      </div>
+
+      <div class="warn" id="status" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id)=>document.getElementById(id);
+
+  function toMeters(L, unit){
+    if (!isFinite(L) || L<=0) return NaN;
+    return unit === "cm" ? L/100 : L;
+  }
+  function mean(arr){ return arr.reduce((s,x)=>s+x,0)/arr.length; }
+  function fmt(x,d=4){ return isFinite(x) ? x.toFixed(d) : "—"; }
+
+  // ===== UI: строки t =====
+  const tRows = $("tRows");
+  function makeTRow(i){
+    const wrap = document.createElement("div");
+    wrap.className = "grid";
+    wrap.style.marginTop = "10px";
+    wrap.innerHTML = `
+      <div style="grid-column:span 6;">
+        <label>t${i} (сек) для N колебаний</label>
+        <input class="t" type="number" step="0.01" min="0" placeholder="например 28.40">
+      </div>
+      <div style="grid-column:span 6;">
+        <label>Комментарий (необязательно)</label>
+        <input class="c" type="text" placeholder="например: старт/финиш ровно">
+      </div>
+    `;
+    // пересчёт при вводе
+    wrap.querySelectorAll("input").forEach(inp => inp.addEventListener("input", recalc));
+    return wrap;
+  }
+
+  let rowCount = 0;
+  function addRow(){
+    rowCount += 1;
+    tRows.appendChild(makeTRow(rowCount));
+  }
+
+  // стартовые 3 строки
+  addRow(); addRow(); addRow();
+
+  $("addRow").addEventListener("click", ()=>{ if(rowCount<6) addRow(); recalc(); });
+  $("clear").addEventListener("click", ()=>{
+    rowCount = 0;
+    tRows.innerHTML = "";
+    addRow(); addRow(); addRow();
+    $("tableWrap").innerHTML = "";
+    $("Tavg").textContent = "—";
+    $("gavg").textContent = "—";
+    $("substitution").textContent = "—";
+    $("status").textContent = "";
+    lastT = null;
+  });
+
+  // ===== Расчёты =====
+  $("L").addEventListener("input", recalc);
+  $("Lunit").addEventListener("change", recalc);
+  $("N").addEventListener("input", recalc);
+  $("amp").addEventListener("input", ()=>{ /* только визуал */ });
+
+  function recalc(){
+    const Lm = toMeters(parseFloat($("L").value), $("Lunit").value);
+    const N = parseInt($("N").value, 10);
+
+    const times = [...document.querySelectorAll("input.t")]
+      .map(x => parseFloat(x.value))
+      .filter(v => isFinite(v) && v>0);
+
+    const status = $("status");
+    status.textContent = "";
+
+    if(!isFinite(Lm) || Lm<=0){
+      status.textContent = "Введите корректную длину L.";
+      renderAnim(null);
+      return;
+    }
+    if(!isFinite(N) || N<=0){
+      status.textContent = "Введите корректное N.";
+      renderAnim(null);
+      return;
+    }
+    if(times.length === 0){
+      $("tableWrap").innerHTML = "";
+      $("Tavg").textContent = "—";
+      $("gavg").textContent = "—";
+      $("substitution").textContent =
+`Формулы:
+T = t / N
+g = 4π²·L / T²
+
+Сейчас: введите хотя бы одно t.`;
+      renderAnim(null);
+      return;
+    }
+
+    const rows = times.map((t, idx)=>{
+      const T = t / N;
+      const g = (4*Math.PI*Math.PI*Lm)/(T*T);
+      return { i: idx+1, t, T, g };
+    });
+
+    const Ts = rows.map(r=>r.T);
+    const gs = rows.map(r=>r.g);
+    const Tavg = mean(Ts);
+    const gavg = mean(gs);
+
+    $("Tavg").textContent = `${fmt(Tavg,4)} с`;
+    $("gavg").textContent = `${fmt(gavg,4)} м/с²`;
+
+    // Таблица
+    $("tableWrap").innerHTML = `
+      <table>
+        <thead>
+          <tr><th>№</th><th>t (с) для N</th><th>T=t/N (с)</th><th>g (м/с²)</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map(r=>`
+            <tr>
+              <td>${r.i}</td>
+              <td>${r.t.toFixed(2)}</td>
+              <td>${r.T.toFixed(4)}</td>
+              <td>${r.g.toFixed(4)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    // Наглядная подстановка (берём последнюю попытку)
+    const last = rows[rows.length-1];
+    $("substitution").textContent =
+`Шаг 1: T = t / N
+T = ${last.t.toFixed(2)} / ${N} = ${last.T.toFixed(4)} c
+
+Шаг 2: g = 4π²·L / T²
+g = 4π² · ${Lm.toFixed(3)} / (${last.T.toFixed(4)})²
+g = ${last.g.toFixed(4)} м/с²`;
+
+    // Быстрая проверка адекватности
+    if(gavg < 8.5 || gavg > 11.5){
+      status.textContent = "Результат необычный. Проверьте: L в метрах, N (кол-во колебаний), и t (сек).";
+    }
+
+    // Обновляем наглядную анимацию по среднему периоду
+    renderAnim(Tavg);
+  }
+
+  // ===== Наглядная анимация (L влияет на “размах/длину”, T — на скорость) =====
+  const cv = $("cv");
+  const ctx = cv.getContext("2d");
+  let start = performance.now();
+  let lastT = null;
+
+  function renderAnim(T){
+    // T = период в сек; если null — используем условный
+    lastT = (isFinite(T) && T>0) ? T : null;
+  }
+
+  function loop(now){
+    const w=cv.width, h=cv.height;
+    ctx.clearRect(0,0,w,h);
+
+    // параметры из ввода
+    const Lm = toMeters(parseFloat($("L").value), $("Lunit").value);
+    const ampDeg = Math.max(2, Math.min(15, parseFloat($("amp").value) || 8));
+    const amp = ampDeg * Math.PI/180;
+
+    // длина на экране (просто для вида)
+    const Lpx = isFinite(Lm) ? Math.max(80, Math.min(180, Lm*120)) : 130;
+
+    const pivot = {x:w/2, y:30};
+    const t = (now - start)/1000;
+
+    // угловая частота: omega = 2π/T
+    const Tuse = lastT ?? 2.0;
+    const omega = 2*Math.PI / Tuse;
+    const theta = amp * Math.sin(omega*t);
+
+    const bob = { x: pivot.x + Lpx*Math.sin(theta), y: pivot.y + Lpx*Math.cos(theta) };
+
+    // опора
+    ctx.lineWidth=10; ctx.strokeStyle="#1b2a52";
+    ctx.beginPath(); ctx.moveTo(pivot.x-160,pivot.y); ctx.lineTo(pivot.x+160,pivot.y); ctx.stroke();
+
+    // вертикаль пунктир
+    ctx.setLineDash([6,6]); ctx.lineWidth=2; ctx.strokeStyle="rgba(169,182,211,.7)";
+    ctx.beginPath(); ctx.moveTo(pivot.x,pivot.y); ctx.lineTo(pivot.x,pivot.y+Lpx+50); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // нить
+    ctx.lineWidth=3; ctx.strokeStyle="#cfe0ff";
+    ctx.beginPath(); ctx.moveTo(pivot.x,pivot.y); ctx.lineTo(bob.x,bob.y); ctx.stroke();
+
+    // груз
+    ctx.fillStyle="#7aa2ff"; ctx.strokeStyle="#26365f"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(bob.x,bob.y,18,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+    // текст
+    ctx.fillStyle="rgba(207,224,255,.95)";
+    ctx.font="13px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(`Наглядность: L=${isFinite(Lm)?Lm.toFixed(3):"—"} м, ⟨T⟩=${lastT?lastT.toFixed(3):"—"} с`, 12, 22);
+    ctx.fillStyle="rgba(169,182,211,.9)";
+    ctx.font="12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+    ctx.fillText(`Если L больше → T больше → маятник качается медленнее`, 12, 44);
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // первый пересчёт
+  recalc();
+</script>
+</body>
+</html>
